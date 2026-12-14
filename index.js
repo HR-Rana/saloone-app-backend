@@ -1,42 +1,125 @@
 try {
   process.loadEnvFile();
 } catch {
-  // .env is optional
+  // .env is optional; real deployments inject environment variables.
 }
 
 const express = require("express");
-const { connectDB, closeDB } = require("./config/db");
+const cors = require("cors");
+const { connectDB, closeDB, isDBReady } = require("./config/db");
+const Service = require("./models/Service");
+const Appointment = require("./models/Appointment");
+const Transaction = require("./models/Transaction");
+const servicesRouter = require("./routes/services");
+const appointmentsRouter = require("./routes/appointments");
+const usersRouter = require("./routes/users");
+const transactionsRouter = require("./routes/transactions");
+const paymentsRouter = require("./routes/payments");
+const statsRouter = require("./routes/stats");
+const uploadsRouter = require("./routes/uploads");
+const { notFound, errorHandler } = require("./middleware/errors");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(express.json());
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
-app.get("/", (req, res) => {
-  res.json({ success: true, message: "Saloone API is running" });
+app.set("trust proxy", 1);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Server-to-server calls and curl have no Origin header.
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalized)) return callback(null, true);
+      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    maxAge: 86400,
+  }),
+);
+
+/* Stripe needs the raw request body to verify the webhook signature. */
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  paymentsRouter.handleWebhook,
+);
+
+app.use(express.json({ limit: "1mb" }));
+
+app.use((req, _res, next) => {
+  if (req.path !== "/api/health") {
+    console.log(`${req.method} ${req.originalUrl}`);
+  }
+  next();
 });
 
-app.get("/api/health", (req, res) => {
-  res.json({ success: true, status: "ok", uptime: process.uptime() });
-});
-
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.originalUrl} not found`,
+app.get("/", (_req, res) => {
+  res.json({
+    success: true,
+    message: "SalonBook API is running",
+    endpoints: [
+      "/api/health",
+      "/api/services",
+      "/api/appointments",
+      "/api/users",
+      "/api/transactions",
+      "/api/stats/customer",
+      "/api/stats/admin",
+      "/api/payments/checkout",
+    ],
   });
 });
 
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ success: false, message: "Internal server error" });
+app.get("/api/health", (_req, res) => {
+  res.json({
+    success: true,
+    status: "ok",
+    database: isDBReady() ? "connected" : "unavailable",
+    uptime: process.uptime(),
+  });
 });
+
+app.use("/api/services", servicesRouter);
+app.use("/api/appointments", appointmentsRouter);
+app.use("/api/users", usersRouter);
+app.use("/api/transactions", transactionsRouter);
+app.use("/api/payments", paymentsRouter);
+app.use("/api/stats", statsRouter);
+app.use("/api/uploads", uploadsRouter);
+
+app.use(notFound);
+app.use(errorHandler);
 
 async function start() {
   await connectDB();
 
+  if (isDBReady()) {
+    try {
+      await Promise.all([
+        Service.init(),
+        Appointment.init(),
+        Transaction.init(),
+      ]);
+    } catch (error) {
+      console.warn(`Index setup skipped: ${error.message}`);
+    }
+  }
+
   const server = app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    console.log(
+      `Data source: ${isDBReady() ? `MongoDB (${process.env.DB_NAME || "saloone"})` : "unavailable"}`,
+    );
+    console.log(
+      `CORS allowed origins: ${allowedOrigins.length ? allowedOrigins.join(", ") : "none"}`,
+    );
   });
 
   const shutdown = async () => {
@@ -50,3 +133,5 @@ async function start() {
 }
 
 start();
+
+module.exports = app;
