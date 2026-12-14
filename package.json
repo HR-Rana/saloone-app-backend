@@ -1,15 +1,24 @@
 {
-  "name": "saloone-app-backend",
+  "name": "salonbook-server",
   "version": "1.0.0",
-  "description": "Saloone salon booking app backend",
+  "description": "SalonBook REST API - Express, MongoDB, JWT verification, Stripe and Cloudinary",
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "seed": "node seed/seed.js",
+    "make-admin": "node seed/make-admin.js"
   },
   "dependencies": {
+    "cloudinary": "^2.11.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "mongodb": "^7.9.1"
+    "jose": "^6.3.1",
+    "mongodb": "^7.9.1",
+    "mongoose": "^9.13.4",
+    "multer": "^2.5.0",
+    "stripe": "^23.3.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
