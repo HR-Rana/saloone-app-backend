@@ -76,6 +76,10 @@ Public registration always creates a **customer**. Promote an existing account:
 npm run make-admin -- owner@example.com
 ```
 
+Refresh the app (or sign out and back in) after promotion so the dashboard
+loads the new role. The API always reads the role from MongoDB, so permission
+changes apply immediately on the server.
+
 ## Environment variables
 
 All secrets live in `.env` (git-ignored). Never commit real values.
