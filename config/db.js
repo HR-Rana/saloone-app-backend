@@ -1,40 +1,52 @@
-const { MongoClient } = require("mongodb");
+const mongoose = require("mongoose");
 
-let client = null;
-let db = null;
+const MONGODB_URI = process.env.MONGODB_URI;
+const DB_NAME = process.env.DB_NAME || "saloone";
+
+let connected = false;
 
 /**
- * Connects to MongoDB. The app keeps running even if the database
- * is unavailable, so the API can still be started during development.
+ * Connects Mongoose to the shared SalonBook database.
+ *
+ * Better Auth (inside the Next.js app) owns the `users`, `sessions`,
+ * `accounts`, `verifications` and `jwks` collections in the same database.
+ * The Express API reads `users` for role/blocked checks and owns the
+ * `services`, `appointments` and `transactions` collections.
  */
 async function connectDB() {
-  const uri = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017";
-  const dbName = process.env.DB_NAME || "saloone";
+  if (!MONGODB_URI) {
+    console.warn("MONGODB_URI is not set. Database-backed routes will fail.");
+    return null;
+  }
+
+  if (connected) return mongoose.connection;
 
   try {
-    client = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
-    await client.connect();
-    db = client.db(dbName);
-    console.log(`MongoDB connected: ${dbName}`);
+    mongoose.set("strictQuery", true);
+    await mongoose.connect(MONGODB_URI, {
+      dbName: DB_NAME,
+      serverSelectionTimeoutMS: 10000,
+    });
+    connected = true;
+    console.log(`MongoDB connected: ${DB_NAME}`);
+    return mongoose.connection;
   } catch (error) {
-    console.warn(`MongoDB connection failed: ${error.message}`);
-    console.warn("Server will keep running without a database.");
+    connected = false;
+    console.error(`MongoDB connection failed: ${error.message}`);
+    console.error("The API will keep running, but database routes will return 503.");
+    return null;
   }
 }
 
-function getDB() {
-  if (!db) {
-    throw new Error("Database is not connected");
-  }
-  return db;
+function isDBReady() {
+  return connected && mongoose.connection.readyState === 1;
 }
 
 async function closeDB() {
-  if (client) {
-    await client.close();
-    client = null;
-    db = null;
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.connection.close();
   }
+  connected = false;
 }
 
-module.exports = { connectDB, getDB, closeDB };
+module.exports = { connectDB, closeDB, isDBReady, DB_NAME };
