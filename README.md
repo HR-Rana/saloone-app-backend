@@ -7,7 +7,9 @@ uploads images to Cloudinary.
 
 - **Client repo:** https://github.com/HR-Rana/salune-booking-app
 - **API repo:** https://github.com/HR-Rana/saloone-app-backend
-- **Live app / API:** see the deployment section below
+- **Live app / API:** not deployed yet — the local run steps below are verified.
+  Deployment needs hosting credentials (Vercel for the client, Render/Railway
+  for this API) plus the production environment variables.
 
 ## Features
 
