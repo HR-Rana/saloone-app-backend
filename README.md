@@ -156,6 +156,9 @@ npm run make-admin  # promote an existing account
 
 - Set every environment variable in the host dashboard.
 - Allow the deployed client origin in `CLIENT_URL` (no trailing slash).
-- Point `BETTER_AUTH_URL` at the deployed Next.js app.
+- Point `BETTER_AUTH_URL` at the deployed Next.js app. It must match the
+  `BETTER_AUTH_URL` used by the client exactly, because JWTs are issued and
+  verified with that value as the issuer and audience.
 - Add the deployed webhook URL in Stripe and copy its signing secret.
 - Keep MongoDB Atlas network access open to the API host.
+- Health check: `GET /api/health` must return `database: "connected"`.
