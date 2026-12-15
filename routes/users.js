@@ -67,7 +67,9 @@ router.patch(
       throw new ApiError(400, "No editable profile fields were provided.");
     }
 
-    const user = await User.findByIdAndUpdate(req.user.id, changes, { new: true });
+    const user = await User.findByIdAndUpdate(req.user.id, changes, {
+      returnDocument: "after",
+    });
     if (!user) throw new ApiError(404, "Account not found.");
 
     res.json({ success: true, data: publicUser(user) });

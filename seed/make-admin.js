@@ -30,7 +30,7 @@ async function run() {
   const user = await User.findOneAndUpdate(
     { email },
     { $set: { role: "admin", isBlocked: false } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!user) {

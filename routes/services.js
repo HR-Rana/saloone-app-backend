@@ -166,7 +166,7 @@ router.put(
     }
 
     const service = await Service.findByIdAndUpdate(req.params.id, changes, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 
@@ -184,7 +184,7 @@ router.patch(
     const service = await Service.findByIdAndUpdate(
       req.params.id,
       { status },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!service) throw new ApiError(404, "Service not found.");
     res.json({ success: true, data: service });

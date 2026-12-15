@@ -56,33 +56,42 @@ router.post(
 
     const client = getStripe();
 
-    const session = await client.checkout.sessions.create({
-      mode: "payment",
-      customer_email: req.user.email,
-      client_reference_id: String(appointment._id),
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: CURRENCY,
-            unit_amount: Math.max(1, Math.round(appointment.servicePrice * 100)),
-            product_data: {
-              name: appointment.serviceName || "Salon appointment",
-              description: `${appointment.appointmentDate} at ${appointment.timeSlot}`,
+    let session;
+    try {
+      session = await client.checkout.sessions.create({
+        mode: "payment",
+        customer_email: req.user.email,
+        client_reference_id: String(appointment._id),
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: CURRENCY,
+              unit_amount: Math.max(1, Math.round(appointment.servicePrice * 100)),
+              product_data: {
+                name: appointment.serviceName || "Salon appointment",
+                description: `${appointment.appointmentDate} at ${appointment.timeSlot}`,
+              },
             },
           },
+        ],
+        metadata: {
+          appointmentId: String(appointment._id),
+          customerId: appointment.customerId,
+          serviceName: appointment.serviceName || "",
+          appointmentDate: appointment.appointmentDate,
+          timeSlot: appointment.timeSlot,
         },
-      ],
-      metadata: {
-        appointmentId: String(appointment._id),
-        customerId: appointment.customerId,
-        serviceName: appointment.serviceName || "",
-        appointmentDate: appointment.appointmentDate,
-        timeSlot: appointment.timeSlot,
-      },
-      success_url: `${CLIENT_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${CLIENT_URL}/payment/cancel?appointment_id=${appointment._id}`,
-    });
+        success_url: `${CLIENT_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${CLIENT_URL}/payment/cancel?appointment_id=${appointment._id}`,
+      });
+    } catch (error) {
+      console.error("Stripe checkout failed:", error.message);
+      throw new ApiError(
+        503,
+        "Online payments are not available right now. Please try again later.",
+      );
+    }
 
     res.json({
       success: true,
@@ -120,7 +129,7 @@ async function upsertTransaction(session, status) {
         timeSlot: appointment?.timeSlot || "",
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
 
   return appointment;
