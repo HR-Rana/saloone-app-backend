@@ -86,6 +86,18 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health") return next();
+  if (!isDBReady()) {
+    return res.status(503).json({
+      success: false,
+      message:
+        "The database is unavailable right now. Please try again in a moment.",
+    });
+  }
+  return next();
+});
+
 app.use("/api/services", servicesRouter);
 app.use("/api/appointments", appointmentsRouter);
 app.use("/api/users", usersRouter);
