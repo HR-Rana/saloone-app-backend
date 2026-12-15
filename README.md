@@ -5,10 +5,9 @@ public salon catalogue, handles customer appointments and admin workflows,
 verifies Better Auth JWTs, records Stripe payments from signed webhooks, and
 uploads images to Cloudinary.
 
-- **Client repo:** https://github.com/your-username/salonbook-client
-- **API repo:** https://github.com/your-username/salonbook-server
-- **Live API:** https://salonbook-api.onrender.com _(replace after deployment)_
-- **Live app:** https://salonbook.vercel.app _(replace after deployment)_
+- **Client repo:** https://github.com/HR-Rana/salune-booking-app
+- **API repo:** https://github.com/HR-Rana/saloone-app-backend
+- **Live app / API:** see the deployment section below
 
 ## Features
 
@@ -52,8 +51,8 @@ same database; these are authentication infrastructure, not application data.
 ## Local setup
 
 ```bash
-git clone https://github.com/your-username/salonbook-server.git
-cd salonbook-server
+git clone https://github.com/HR-Rana/saloone-app-backend.git
+cd saloone-app-backend
 npm install
 cp .env.example .env      # then fill in the values
 npm run seed              # optional starter service catalogue
@@ -109,7 +108,7 @@ All secrets live in `.env` (git-ignored). Never commit real values.
 | --- | --- | --- | --- |
 | GET | `/api/health` | public | Health + DB status |
 | GET | `/api/services` | public | Active services (`search`, `category`, `sort`) |
-| GET | `/api/services/:id` | public | Single active service |
+| GET | `/api/services/:id` | authenticated | Single active service (details are protected) |
 | POST/PUT/PATCH/DELETE | `/api/services...` | admin | Manage catalogue |
 | GET | `/api/appointments/mine` | customer | Own bookings |
 | GET | `/api/appointments/slots?date=YYYY-MM-DD` | public | Slot availability |

@@ -9,12 +9,13 @@ const mongoose = require("mongoose");
 const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
+    // Index already exists on the Better Auth-managed collection, so this
+    // schema intentionally does not declare one to avoid an options conflict.
     email: {
       type: String,
       required: true,
       lowercase: true,
       trim: true,
-      index: true,
     },
     emailVerified: { type: Boolean, default: false },
     image: { type: String, default: "" },
