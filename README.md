@@ -168,7 +168,7 @@ npm run make-admin  # promote an existing account
   | `MONGODB_URI` | `mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/` |
   | `DB_NAME` | `saloone` (must match the client's `DB_NAME`) |
   | `BETTER_AUTH_URL` | `https://saloone-app-frontend.vercel.app` |
-  | `CLIENT_URL` | `https://saloone-app-frontend.vercel.app` (comma-separate extra origins, e.g. `,http://localhost:3000`) |
+  | `CLIENT_URL` | `https://saloone-app-frontend.vercel.app` (comma-separate extra origins, e.g. `,http://localhost:3000`); the live client origin is allowed by default |
   | `STRIPE_SECRET_KEY` | Stripe secret key |
   | `STRIPE_WEBHOOK_SECRET` | signing secret of `https://<api-host>/api/payments/webhook` |
   | `STRIPE_CURRENCY` | `usd` |

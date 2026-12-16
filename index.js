@@ -22,7 +22,12 @@ const { notFound, errorHandler } = require("./middleware/errors");
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
+const fallbackOrigins = [
+  "http://localhost:3000",
+  "https://saloone-app-frontend.vercel.app",
+];
+
+const allowedOrigins = (process.env.CLIENT_URL || fallbackOrigins.join(","))
   .split(",")
   .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
