@@ -36,7 +36,9 @@ app.use(
       if (!origin) return callback(null, true);
       const normalized = origin.replace(/\/+$/, "");
       if (allowedOrigins.includes(normalized)) return callback(null, true);
-      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+      // Respond without CORS headers instead of throwing a 500.
+      console.warn(`Blocked CORS origin: ${origin}`);
+      return callback(null, false);
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -86,7 +88,9 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.use("/api", (req, res, next) => {
+app.use("/api", async (req, res, next) => {
+  // Serverless hosts (Vercel) do not run start(), so connect on demand.
+  if (!isDBReady()) await connectDB();
   if (req.path === "/health") return next();
   if (!isDBReady()) {
     return res.status(503).json({
@@ -144,6 +148,13 @@ async function start() {
   process.on("SIGTERM", shutdown);
 }
 
-start();
+// Only listen when run directly (`npm run dev` / `npm start`). On Vercel the
+// app is imported as a single serverless function and start() must not run.
+if (require.main === module) {
+  start();
+} else if (process.env.VERCEL) {
+  // Warm the database connection during a serverless cold start.
+  connectDB();
+}
 
 module.exports = app;

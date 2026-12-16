@@ -4,6 +4,7 @@ const MONGODB_URI = process.env.MONGODB_URI;
 const DB_NAME = process.env.DB_NAME || "saloone";
 
 let connected = false;
+let connecting = null;
 
 /**
  * Connects Mongoose to the shared SalonBook database.
@@ -20,22 +21,29 @@ async function connectDB() {
   }
 
   if (connected) return mongoose.connection;
+  if (connecting) return connecting;
 
-  try {
-    mongoose.set("strictQuery", true);
-    await mongoose.connect(MONGODB_URI, {
-      dbName: DB_NAME,
-      serverSelectionTimeoutMS: 10000,
-    });
-    connected = true;
-    console.log(`MongoDB connected: ${DB_NAME}`);
-    return mongoose.connection;
-  } catch (error) {
-    connected = false;
-    console.error(`MongoDB connection failed: ${error.message}`);
-    console.error("The API will keep running, but database routes will return 503.");
-    return null;
-  }
+  connecting = (async () => {
+    try {
+      mongoose.set("strictQuery", true);
+      await mongoose.connect(MONGODB_URI, {
+        dbName: DB_NAME,
+        serverSelectionTimeoutMS: 10000,
+      });
+      connected = true;
+      console.log(`MongoDB connected: ${DB_NAME}`);
+      return mongoose.connection;
+    } catch (error) {
+      connected = false;
+      console.error(`MongoDB connection failed: ${error.message}`);
+      console.error("The API will keep running, but database routes will return 503.");
+      return null;
+    } finally {
+      connecting = null;
+    }
+  })();
+
+  return connecting;
 }
 
 function isDBReady() {
