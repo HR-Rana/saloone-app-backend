@@ -7,9 +7,9 @@ uploads images to Cloudinary.
 
 - **Client repo:** https://github.com/HR-Rana/salune-booking-app
 - **API repo:** https://github.com/HR-Rana/saloone-app-backend
-- **Live app / API:** not deployed yet — the local run steps below are verified.
-  Deployment needs hosting credentials (Vercel for the client, Render/Railway
-  for this API) plus the production environment variables.
+- **Live app:** https://saloone-app-frontend.vercel.app
+- **Live API:** https://saloone-app-backend.vercel.app (health check:
+  `/api/health` must return `"database":"connected"`)
 
 ## Features
 
@@ -156,11 +156,32 @@ npm run make-admin  # promote an existing account
 
 ## Deployment checklist
 
-- Set every environment variable in the host dashboard.
-- Allow the deployed client origin in `CLIENT_URL` (no trailing slash).
-- Point `BETTER_AUTH_URL` at the deployed Next.js app. It must match the
-  `BETTER_AUTH_URL` used by the client exactly, because JWTs are issued and
-  verified with that value as the issuer and audience.
-- Add the deployed webhook URL in Stripe and copy its signing secret.
-- Keep MongoDB Atlas network access open to the API host.
+- This repo deploys to Vercel as-is. Vercel detects the Express entry in
+  `index.js` and runs the whole app as one function. `start()` only runs when
+  the file is executed directly, and the database connects lazily on each
+  request (with a cold-start warm-up), so no `vercel.json` is required.
+- Vercel project root: the repository root (where `index.js` lives).
+- Set these environment variables in Vercel (Production):
+
+  | Variable | Example |
+  | --- | --- |
+  | `MONGODB_URI` | `mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/` |
+  | `DB_NAME` | `saloone` (must match the client's `DB_NAME`) |
+  | `BETTER_AUTH_URL` | `https://saloone-app-frontend.vercel.app` |
+  | `CLIENT_URL` | `https://saloone-app-frontend.vercel.app` (comma-separate extra origins, e.g. `,http://localhost:3000`) |
+  | `STRIPE_SECRET_KEY` | Stripe secret key |
+  | `STRIPE_WEBHOOK_SECRET` | signing secret of `https://<api-host>/api/payments/webhook` |
+  | `STRIPE_CURRENCY` | `usd` |
+  | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Cloudinary credentials |
+
+- `BETTER_AUTH_URL` must match the client's `BETTER_AUTH_URL` exactly (no
+  trailing slash) because JWTs are issued and verified with that value as the
+  issuer and audience.
+- After changing variables, **redeploy** the Vercel project.
+- Seed the shared Atlas database and create the admin once (locally, with
+  `MONGODB_URI` pointing at Atlas): `npm run seed` then
+  `npm run make-admin -- admin@example.com`.
+- Add `https://<api-host>/api/payments/webhook` in Stripe and copy its signing
+  secret into `STRIPE_WEBHOOK_SECRET`.
+- Allow Vercel's IPs in MongoDB Atlas **Network Access**.
 - Health check: `GET /api/health` must return `database: "connected"`.
