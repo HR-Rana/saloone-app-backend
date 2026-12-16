@@ -1,4 +1,3 @@
-const { createRemoteJWKSet, jwtVerify } = require("jose");
 const User = require("../models/User");
 const { isDBReady } = require("../config/db");
 
@@ -7,22 +6,30 @@ const AUTH_URL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replac
   "",
 );
 
+let josePromise = null;
 let jwks = null;
+
+/**
+ * jose ships as an ES module. It is loaded with a dynamic import so the app
+ * also boots on Node runtimes that do not support require() of ES modules
+ * (for example Node 20 on Vercel's Express preset).
+ */
+function loadJose() {
+  if (!josePromise) josePromise = import("jose");
+  return josePromise;
+}
 
 /**
  * Better Auth's JWT plugin publishes an EdDSA JWKS at /api/auth/jwks.
  * jose caches the keys, so only the first request (or a key rotation)
  * needs a network round-trip.
  */
-function getJwks() {
+async function verifyToken(token) {
+  const { createRemoteJWKSet, jwtVerify } = await loadJose();
   if (!jwks) {
     jwks = createRemoteJWKSet(new URL(`${AUTH_URL}/api/auth/jwks`));
   }
-  return jwks;
-}
-
-async function verifyToken(token) {
-  const { payload } = await jwtVerify(token, getJwks(), {
+  const { payload } = await jwtVerify(token, jwks, {
     issuer: AUTH_URL,
     audience: AUTH_URL,
   });
