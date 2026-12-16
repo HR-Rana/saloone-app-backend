@@ -81,9 +81,27 @@ Refresh the app (or sign out and back in) after promotion so the dashboard
 loads the new role. The API always reads the role from MongoDB, so permission
 changes apply immediately on the server.
 
+## Demo accounts
+
+The shared Atlas database (`DB_NAME=saloone`) is seeded with 14 services,
+3 customers, 5 appointments (confirmed, pending and cancelled) and one paid
+transaction recorded from a signature-verified webhook event.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@salonbook.test` | `SalonBook123` |
+| Customer | `demo.customer@salonbook.test` | `SalonBook123` |
+
+These credentials are for assignment evaluation only — change them before any
+real-world use. The admin account was promoted out-of-band with
+`npm run make-admin -- admin@salonbook.test`; public sign-up never creates an
+admin.
+
 ## Environment variables
 
 All secrets live in `.env` (git-ignored). Never commit real values.
+Vercel injects `VERCEL`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL` and
+`NODE_ENV` automatically; do not set them manually.
 
 | Name | Required | Description |
 | --- | --- | --- |
